@@ -4,16 +4,15 @@
     python3 protouch.py week.json --out card.png [--games games.csv]
 
 The run researches lines, injuries and weather; this script only applies the
-Playbook's fixed rules (Part C, approved through Dec 10, 2026) to them.
+Playbook's rules (Part C, approved through Dec 10, 2026) to them.
 If the Playbook changes, change this file and its tests with it.
 """
-import argparse, csv, json, math, statistics, sys, urllib.request
+import argparse, csv, heapq, json, math, statistics, sys, urllib.request
 from datetime import datetime
 
 GAMES_URL = "https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv"
 SEASONS = range(2015, 2026)
 BANDWIDTH, WINDOW, SMOOTH = 1.5, 4.5, 0.5
-FAV_FROM, SINGLE_FROM, TIER2_FROM = 6.0, 9.5, 2.5
 
 
 # ---------- data ----------
@@ -91,52 +90,57 @@ def evaluate(game, history):
     row = {"home": home, "away": away, "day": game.get("day", ""), "note": note,
            "kickoff": game.get("kickoff", ""), "spread": spread, "total": total}
     if spread is None:
-        row.update(pick=None, pair=None, tier=9, probs=None, conf=None, inicial=None)
+        row.update(pick=None, pair=None, probs=None, conf=None, inicial=None)
         return row
     probs, n = probabilities(history, spread)
-    size = abs(spread)
     fav = "L" if spread >= 0 else "V"          # pick'em counts as home
-    pick = fav if size >= FAV_FROM else "D"
+    order = sorted("LDV", key=lambda k: -probs[k])
+    pick = order[0]
     if game.get("override"):                    # a stated reason is required
         o = game["override"]
         if o.get("pick") not in ("L", "D", "V") or not o.get("reason"):
             sys.exit(f"{away} at {home}: an override needs 'pick' (L/D/V) and 'reason'")
         pick = o["pick"]
         row["note"] = f"override: {o['reason']}"
-    tier = 4 if size >= SINGLE_FROM else 1 if size >= FAV_FROM else 2 if size >= TIER2_FROM else 3
-
-    if tier == 4:
-        pair = None
-    elif pick != "D":
-        pair = (pick, "D")
-    elif tier == 3:
-        pair = ("D", "L" if probs["L"] >= probs["V"] else "V")
-    else:
-        pair = ("D", fav)
+    pair = (pick, next(k for k in order if k != pick))
 
     weather = game.get("weather") or {}
     if total is not None and total <= 45 and (weather.get("wind_mph", 0) >= 15 or weather.get("rain_pct", 0) >= 60):
         row["note"] = (row["note"] + "; " if row["note"] else "") + "weather flag: D co-primary"
+        if pick != "D":
+            pair = (pick, "D")
 
-    row.update(pick=pick, pair=pair, tier=tier, probs=probs, n=n, conf=probs[pick],
+    row.update(pick=pick, pair=pair, probs=probs, n=n, conf=probs[pick],
                normal=normal_model(spread, total) if total else None,
-               fav_cover=probs[fav],
+               gain=probs[pair[1]] / probs[pair[0]],
                inicial=("LOCAL" if spread >= 0 else "VISITA") + " 1°")
     return row
 
 
 def rank_key(r):
-    """Playbook C4 order. Tier 3 and 4 order inside the tier is a script convention."""
-    if r["spread"] is None:
-        return (9, 0, 0)
-    size, t = abs(r["spread"]), r["tier"]
-    if t == 1:
-        return (1, size, -r["fav_cover"])
-    if t == 2:
-        return (2, -size, -r["fav_cover"])
-    if t == 3:
-        return (3, -sum(r["probs"][k] for k in r["pair"]), size)
-    return (4, size, 0)
+    """Playbook C4: highest second/first goes first. Ties keep input order."""
+    return (1, 0) if r["spread"] is None else (0, -r["gain"])
+
+
+def extra_singles(rows, count):
+    """The most likely full results that the doubled ticket does not cover."""
+    covered = [set(r["pair"]) if r["doubled"] else {r["pick"]} for r in rows]
+    options = [sorted(r["probs"].items(), key=lambda kv: -kv[1]) for r in rows]
+    value = lambda ix: math.prod(options[i][j][1] for i, j in enumerate(ix))
+    start = (0,) * len(rows)
+    heap, seen, out = [(-value(start), start)], {start}, []
+    while heap and len(out) < count:
+        v, ix = heapq.heappop(heap)
+        line = [options[i][j][0] for i, j in enumerate(ix)]
+        if not all(k in c for k, c in zip(line, covered)):
+            out.append(line)
+        for i in range(len(rows)):
+            if ix[i] < 2:
+                nxt = ix[:i] + (ix[i] + 1,) + ix[i + 1:]
+                if nxt not in seen:
+                    seen.add(nxt)
+                    heapq.heappush(heap, (-value(nxt), nxt))
+    return out
 
 
 def build(week, history):
@@ -161,11 +165,11 @@ def ticket_rows(week, rows):
     if any(r["spread"] is None for r in out):
         sys.exit("a flyer game has no verified line; the ticket cannot be built")
     doubles = int(flyer.get("doubles", week.get("doubles", 3)))
-    ranked = sorted((r for r in out if r["pair"]), key=lambda r: r["rank"])
+    ranked = sorted(out, key=lambda r: r["rank"])
     chosen = {id(r) for r in ranked[:doubles]}
     for r in out:
         r["doubled"] = id(r) in chosen
-    return out, min(doubles, len(ranked))
+    return out, min(doubles, len(ranked)), extra_singles(out, int(week.get("singles", 0)))
 
 
 def markdown(rows):
@@ -202,8 +206,9 @@ def draw_card(week, rows, path, ticket=None):
     PICK, SECOND, TAG = (14, 92, 70), (196, 232, 218), (180, 83, 9)
     data = ticket[0] if ticket else rows
     doubles = int(week.get("doubles", 3))
+    singles = int(week.get("singles", 0))
     W, RH, TOP = 1080, 84, 200
-    H = TOP + RH * len(data) + 320
+    H = TOP + RH * len(data) + 320 + 48 * (singles + 1 if singles else 0)
     img = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(img)
 
@@ -261,17 +266,25 @@ def draw_card(week, rows, path, ticket=None):
     if ticket:
         n = ticket[1]
         combos = 2 ** n
-        text(36, y, f"{n} dobles = {combos} combinaciones = ${combos * 10} MXN", 32, True)
+        text(36, y, f"{n} dobles = ${combos * 10} MXN" + (f" + {len(ticket[2])} sencillos = ${(combos + len(ticket[2])) * 10}" if ticket[2] else f" · {combos} combinaciones"), 32, True)
         g = week["flyer"].get("inicial_game")
         ini = next((r["inicial"] for r in data if g and r["home"] == g["home"] and r["away"] == g["away"]), None)
         text(36, y + 56, f"Inicial: {g['home']} - {g['away']} → {ini}" if ini
              else "Inicial: flyer's Inicial game not given", 32, True)
         text(36, y + 112, "Filled box = mark it on the ticket", 24, fill=MUTED)
+        for i, line in enumerate(ticket[2]):
+            text(36, y + 250 + 48 * i, f"Single {'ABCDEFGH'[i]} ($10): {' '.join(line)}", 28, True)
+        if ticket[2]:
+            text(36, y + 250 + 48 * len(ticket[2]), "In game order 1-13; same Inicial on every ticket", 22, fill=MUTED)
     else:
         text(36, y, f"Mark each flyer game's pick; double the {doubles} lowest ranks", 28, True)
         text(36, y + 48, "Inicial: use the row of the flyer's Inicial game (L = local, V = visita)", 24)
-        text(36, y + 96, f"${10 * 2 ** doubles} MXN = {doubles} doubles = {2 ** doubles} combinations", 28, True)
+        text(36, y + 96, f"${10 * 2 ** doubles + 10 * singles} MXN = {doubles} doubles"
+             + (f" + {singles} singles" if singles else f" = {2 ** doubles} combinations"), 28, True)
         text(36, y + 150, "Dark = pick · light = second box if that game is doubled", 22, fill=MUTED)
+        for i in range(singles):
+            n = doubles + 1 + i
+            text(36, y + 250 + 48 * i, f"Single {'ABCDEFGH'[i]} ($10): flyer game ranked #{n} among flyer games goes light", 24, True)
     text(36, y + 200, "Prob. is an estimate · L/V need 7+ points · D = 1-6 or tie", 22, fill=MUTED)
     img.save(path)
 
@@ -289,7 +302,10 @@ def main():
     print(f"\ncard: {a.out}")
     if week.get("flyer"):
         path = a.out.rsplit(".", 1)[0] + "-ticket.png"
-        draw_card(week, rows, path, ticket_rows(week, rows))
+        ticket = ticket_rows(week, rows)
+        draw_card(week, rows, path, ticket)
+        for i, line in enumerate(ticket[2], 1):
+            print(f"extra single {i}: {' '.join(line)}")
         print(f"ticket: {path}")
 
 

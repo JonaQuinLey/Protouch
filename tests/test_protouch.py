@@ -21,17 +21,22 @@ class Rules(unittest.TestCase):
     def row(self, fav, by, **extra):
         return p.evaluate(game(fav, by, **extra), HISTORY)
 
-    def test_thresholds(self):
-        cases = [(("H", 5.5), "D", 2, ("D", "L")), (("H", 6), "L", 1, ("L", "D")),
-                 (("A", 9.25), "V", 1, ("V", "D")), (("A", 9.5), "V", 4, None),
-                 (("A", 2.5), "D", 2, ("D", "V"))]
-        for (fav, by), pick, tier, pair in cases:
+    def test_pick_is_the_most_likely_result(self):
+        for fav, by in (("H", 3), ("H", 5.5), ("A", 5.5), ("A", 9.5)):
             r = self.row(fav, by)
-            self.assertEqual((r["pick"], r["tier"], r["pair"]), (pick, tier, pair), (fav, by))
+            top = sorted(r["probs"], key=r["probs"].get, reverse=True)
+            self.assertEqual(r["pair"], (top[0], top[1]), (fav, by))
+        self.assertEqual(self.row("H", 3)["pick"], "D")
+        self.assertEqual(self.row("A", 9.5)["pick"], "V")
 
     def test_pickem(self):
         r = self.row(None, 0)
-        self.assertEqual((r["pick"], r["tier"], r["inicial"]), ("D", 3, "LOCAL 1°"))
+        self.assertEqual((r["pick"], r["inicial"]), ("D", "LOCAL 1°"))
+
+    def test_weather_keeps_d_in_the_pair(self):
+        g = {"fav": "H", "by": 14, "total": 40}
+        r = p.evaluate({"home": "H", "away": "A", "lines": [g, g], "weather": {"wind_mph": 20}}, HISTORY)
+        self.assertEqual(r["pair"], ("L", "D"))
 
     def test_override_needs_reason(self):
         with self.assertRaises(SystemExit):
@@ -45,23 +50,26 @@ class Rules(unittest.TestCase):
 
 
 class Week898(unittest.TestCase):
-    def test_double_ranks_match_the_log(self):
-        rows = p.build(WEEK, HISTORY)
-        order = [r["home"] for r in sorted(rows, key=lambda r: r["rank"])]
-        logged = ["TB", "ATL", "NYG", "SEA", "MIN", "CLE", "NE", "NO", "ARI", "TEN", "CHI", "PIT", "DEN"]
-        # SEA and MIN are an exact tie in the Playbook; the Log split it by a live number.
-        self.assertEqual(order[:3] + order[5:], logged[:3] + logged[5:])
-        self.assertEqual(set(order[3:5]), {"SEA", "MIN"})
+    def flyer(self, **extra):
+        week = dict(WEEK, flyer={"games": WEEK["games"]}, **extra)
+        return p.ticket_rows(week, p.build(week, HISTORY))
 
-    def test_ticket(self):
-        week = dict(WEEK, flyer={"games": WEEK["games"], "doubles": 3})
-        out, n = p.ticket_rows(week, p.build(week, HISTORY))
-        self.assertEqual((n, sorted(r["home"] for r in out if r["doubled"])), (3, ["ATL", "NYG", "TB"]))
+    def test_ranks_follow_second_over_first(self):
+        rows = sorted(p.build(WEEK, HISTORY), key=lambda r: r["rank"])
+        self.assertEqual([r["gain"] for r in rows], sorted((r["gain"] for r in rows), reverse=True))
 
     def test_four_doubles_for_160(self):
-        week = dict(WEEK, doubles=4, flyer={"games": WEEK["games"]})
-        out, n = p.ticket_rows(week, p.build(week, HISTORY))
-        self.assertEqual((n, sum(r["doubled"] for r in out)), (4, 4))
+        out, n, singles = self.flyer(doubles=4)
+        self.assertEqual((n, sum(r["doubled"] for r in out), singles), (4, 4, []))
+
+    def test_two_extra_singles_are_outside_the_ticket(self):
+        out, _, singles = self.flyer(doubles=3, singles=2)
+        self.assertEqual(len(singles), 2)
+        for line in singles:
+            self.assertFalse(all(k == r["pick"] or (r["doubled"] and k in r["pair"]) for k, r in zip(line, out)))
+        fourth = next(r for r in out if r["rank"] == 4)
+        changed = [r["home"] for k, r in zip(singles[0], out) if k != r["pick"]]
+        self.assertEqual(changed, [fourth["home"]])
 
 
 if __name__ == "__main__":
