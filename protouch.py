@@ -160,7 +160,7 @@ def ticket_rows(week, rows):
         sys.exit(f"a flyer has 13 different games, got {len(out)}")
     if any(r["spread"] is None for r in out):
         sys.exit("a flyer game has no verified line; the ticket cannot be built")
-    doubles = int(flyer.get("doubles", 3))
+    doubles = int(flyer.get("doubles", week.get("doubles", 3)))
     ranked = sorted((r for r in out if r["pair"]), key=lambda r: r["rank"])
     chosen = {id(r) for r in ranked[:doubles]}
     for r in out:
@@ -201,6 +201,7 @@ def draw_card(week, rows, path, ticket=None):
     INK, MUTED, BG, STRIPE = (20, 24, 33), (100, 108, 122), (255, 255, 255), (243, 245, 248)
     PICK, SECOND, TAG = (14, 92, 70), (196, 232, 218), (180, 83, 9)
     data = ticket[0] if ticket else rows
+    doubles = int(week.get("doubles", 3))
     W, RH, TOP = 1080, 84, 200
     H = TOP + RH * len(data) + 320
     img = Image.new("RGB", (W, H), BG)
@@ -252,7 +253,7 @@ def draw_card(week, rows, path, ticket=None):
             continue
         text(868, mid, f"{r['conf']:.0%}", 25, fill=INK, anchor="mm")
         number = str(i + 1) if ticket else str(r["rank"])
-        text(950, mid, number, 30, not ticket and r["rank"] <= 3, anchor="mm")
+        text(950, mid, number, 30, not ticket and r["rank"] <= doubles, anchor="mm")
         team, quarter = r["inicial"].split()
         text(1028, mid, f"{team[0]} {quarter}", 25, anchor="mm")
 
@@ -267,9 +268,9 @@ def draw_card(week, rows, path, ticket=None):
              else "Inicial: flyer's Inicial game not given", 32, True)
         text(36, y + 112, "Filled box = mark it on the ticket", 24, fill=MUTED)
     else:
-        text(36, y, "Mark each flyer game's pick; double the 3 lowest ranks", 28, True)
+        text(36, y, f"Mark each flyer game's pick; double the {doubles} lowest ranks", 28, True)
         text(36, y + 48, "Inicial: use the row of the flyer's Inicial game (L = local, V = visita)", 24)
-        text(36, y + 96, "$80 MXN = 3 doubles = 8 combinations", 28, True)
+        text(36, y + 96, f"${10 * 2 ** doubles} MXN = {doubles} doubles = {2 ** doubles} combinations", 28, True)
         text(36, y + 150, "Dark = pick · light = second box if that game is doubled", 22, fill=MUTED)
     text(36, y + 200, "Prob. is an estimate · L/V need 7+ points · D = 1-6 or tie", 22, fill=MUTED)
     img.save(path)

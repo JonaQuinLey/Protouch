@@ -58,6 +58,11 @@ class Week898(unittest.TestCase):
         out, n = p.ticket_rows(week, p.build(week, HISTORY))
         self.assertEqual((n, sorted(r["home"] for r in out if r["doubled"])), (3, ["ATL", "NYG", "TB"]))
 
+    def test_four_doubles_for_160(self):
+        week = dict(WEEK, doubles=4, flyer={"games": WEEK["games"]})
+        out, n = p.ticket_rows(week, p.build(week, HISTORY))
+        self.assertEqual((n, sum(r["doubled"] for r in out)), (4, 4))
+
 
 if __name__ == "__main__":
     unittest.main()

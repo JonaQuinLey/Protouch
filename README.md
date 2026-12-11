@@ -9,7 +9,7 @@ The rules are Playbook Part C (approved through Dec 10, 2026). Change the code a
 
 ## week.json
 
-    {"concurso": 899, "label": "Week 14", "status": "Friday - Saturday re-check pending",
+    {"concurso": 899, "label": "Week 14", "doubles": 4, "status": "Friday - Saturday re-check pending",
      "games": [{"home": "GB", "away": "CHI", "day": "Sun", "kickoff": "",
                 "lines": [{"source": "...", "fav": "GB", "by": 4.5, "total": 43.5,
                            "stamp": "2026-12-11T16:45", "qualifies": true}],
@@ -18,6 +18,7 @@ The rules are Playbook Part C (approved through Dec 10, 2026). Change the code a
      "flyer": {"games": [{"home": "GB", "away": "CHI"}], "doubles": 3,
                "inicial_game": {"home": "GB", "away": "CHI"}}}
 
+- `doubles` is the budget for the week: 3 = $80 (default), 4 = $160.
 - `fav` is a team code and `by` is positive; use `by: 0` for a pick'em.
 - `qualifies` is false for a page stamped before the latest QB or injury news (Playbook C5).
 - `weather`, `override` and `flyer` are optional. A flyer lists exactly 13 games.
