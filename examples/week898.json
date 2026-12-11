@@ -1,0 +1,228 @@
+{
+ "concurso": 898,
+ "label": "Week 13 \u00b7 sample from the Log",
+ "status": "SAMPLE: past week, not for buying",
+ "games": [
+  {
+   "home": "ATL",
+   "away": "DET",
+   "day": "Sun",
+   "lines": [
+    {
+     "source": "Prediction Log 898",
+     "fav": "DET",
+     "by": 6.5
+    },
+    {
+     "source": "Prediction Log 898",
+     "fav": "DET",
+     "by": 6.5
+    }
+   ]
+  },
+  {
+   "home": "CHI",
+   "away": "JAX",
+   "day": "Sun",
+   "lines": [
+    {
+     "source": "Prediction Log 898",
+     "fav": "CHI",
+     "by": 3
+    },
+    {
+     "source": "Prediction Log 898",
+     "fav": "CHI",
+     "by": 3
+    }
+   ]
+  },
+  {
+   "home": "CLE",
+   "away": "CIN",
+   "day": "Sun",
+   "lines": [
+    {
+     "source": "Prediction Log 898",
+     "fav": "CIN",
+     "by": 7.5
+    },
+    {
+     "source": "Prediction Log 898",
+     "fav": "CIN",
+     "by": 7.5
+    }
+   ]
+  },
+  {
+   "home": "NO",
+   "away": "GB",
+   "day": "Sun",
+   "lines": [
+    {
+     "source": "Prediction Log 898",
+     "fav": "GB",
+     "by": 5.5
+    },
+    {
+     "source": "Prediction Log 898",
+     "fav": "GB",
+     "by": 5.5
+    }
+   ]
+  },
+  {
+   "home": "NYG",
+   "away": "SF",
+   "day": "Sun",
+   "lines": [
+    {
+     "source": "Prediction Log 898",
+     "fav": "SF",
+     "by": 6.5
+    },
+    {
+     "source": "Prediction Log 898",
+     "fav": "SF",
+     "by": 6.5
+    }
+   ]
+  },
+  {
+   "home": "TB",
+   "away": "LAC",
+   "day": "Sun",
+   "lines": [
+    {
+     "source": "Prediction Log 898",
+     "fav": "TB",
+     "by": 6
+    },
+    {
+     "source": "Prediction Log 898",
+     "fav": "TB",
+     "by": 6
+    }
+   ]
+  },
+  {
+   "home": "TEN",
+   "away": "WAS",
+   "day": "Sun",
+   "lines": [
+    {
+     "source": "Prediction Log 898",
+     "fav": "WAS",
+     "by": 3.5
+    },
+    {
+     "source": "Prediction Log 898",
+     "fav": "WAS",
+     "by": 3.5
+    }
+   ]
+  },
+  {
+   "home": "ARI",
+   "away": "PHI",
+   "day": "Sun",
+   "lines": [
+    {
+     "source": "Prediction Log 898",
+     "fav": "PHI",
+     "by": 4.5
+    },
+    {
+     "source": "Prediction Log 898",
+     "fav": "PHI",
+     "by": 4.5
+    }
+   ]
+  },
+  {
+   "home": "DEN",
+   "away": "MIA",
+   "day": "Sun",
+   "lines": [
+    {
+     "source": "Prediction Log 898",
+     "fav": "DEN",
+     "by": 16.5
+    },
+    {
+     "source": "Prediction Log 898",
+     "fav": "DEN",
+     "by": 16.5
+    }
+   ]
+  },
+  {
+   "home": "MIN",
+   "away": "CAR",
+   "day": "Sun",
+   "lines": [
+    {
+     "source": "Prediction Log 898",
+     "fav": "MIN",
+     "by": 6.5
+    },
+    {
+     "source": "Prediction Log 898",
+     "fav": "MIN",
+     "by": 6.5
+    }
+   ]
+  },
+  {
+   "home": "NE",
+   "away": "BUF",
+   "day": "Sun",
+   "lines": [
+    {
+     "source": "Prediction Log 898",
+     "fav": "BUF",
+     "by": 8.5
+    },
+    {
+     "source": "Prediction Log 898",
+     "fav": "BUF",
+     "by": 8.5
+    }
+   ]
+  },
+  {
+   "home": "PIT",
+   "away": "HOU",
+   "day": "Sun",
+   "lines": [
+    {
+     "source": "Prediction Log 898",
+     "fav": "HOU",
+     "by": 2.5
+    },
+    {
+     "source": "Prediction Log 898",
+     "fav": "HOU",
+     "by": 2.5
+    }
+   ]
+  },
+  {
+   "home": "SEA",
+   "away": "DAL",
+   "day": "Mon",
+   "lines": [
+    {
+     "source": "Prediction Log 898",
+     "fav": "SEA",
+     "by": 6.5
+    },
+    {
+     "source": "Prediction Log 898",
+     "fav": "SEA",
+     "by": 6.5
+    }
+   ]
+  }
+ ]
+}
